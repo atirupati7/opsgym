@@ -27,14 +27,14 @@ anyio==4.16.0 ; python_full_version >= '3.11' or sys_platform != 'emscripten'
     #   openai
     #   sse-starlette
     #   starlette
-arckit==0.1.0
+arckit==1.0.1
     # via reasoning-gym
 attrs==26.1.0 ; python_full_version >= '3.11'
     # via
     #   aiohttp
     #   jsonschema
     #   referencing
-bfi==1.0.4
+bfi==1.1.1
     # via reasoning-gym
 cellpylib==2.4.0
     # via reasoning-gym
@@ -143,7 +143,7 @@ httpx2==2.18.1 ; python_full_version >= '3.11'
     #   verifiers
 httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscripten'
     # via httpx2
-huggingface-hub==2.7.0
+huggingface-hub==2.8.0
     # via
     #   datasets
     #   kernels
@@ -182,7 +182,7 @@ latex2sympy2-extended==1.11.0 ; python_full_version >= '3.11'
     # via math-verify
 loguru==0.8.0 ; python_full_version >= '3.11'
     # via verifiers
-magiccube==0.3.0
+magiccube==1.2.0
     # via reasoning-gym
 markdown-it-py==4.4.0
     # via rich
@@ -200,7 +200,7 @@ mcp-types==2.2.0 ; python_full_version >= '3.11'
     # via mcp
 mdurl==0.1.2
     # via markdown-it-py
-mpmath==1.3.0
+mpmath==1.4.1
     # via sympy
 multidict==7.3.0 ; python_full_version >= '3.11'
     # via
@@ -296,7 +296,7 @@ propcache==0.5.4 ; python_full_version >= '3.11'
     # via
     #   aiohttp
     #   yarl
-protobuf==6.33.6
+protobuf==7.37.1
     # via
     #   ortools
     #   prime-sandboxes
@@ -326,7 +326,7 @@ pydantic==2.14.4 ; python_full_version >= '3.11'
     #   verifiers
 pydantic-core==2.50.5 ; python_full_version >= '3.11'
     # via pydantic
-pyfiglet==1.0.2
+pyfiglet==1.0.4
     # via reasoning-gym
 pygments==2.21.0
     # via
@@ -411,7 +411,7 @@ sympy==1.14.0
     # via
     #   latex2sympy2-extended
     #   reasoning-gym
-tabulate==0.9.0
+tabulate==0.10.0
     # via reasoning-gym
 tenacity==9.2.1 ; python_full_version >= '3.11'
     # via
