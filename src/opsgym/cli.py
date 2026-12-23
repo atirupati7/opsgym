@@ -32,7 +32,11 @@ def _generate(a: argparse.Namespace) -> int:
 def _verify(a: argparse.Namespace) -> int:
     with open(a.task, encoding="utf-8") as f:
         task = Task.from_dict(json.load(f))
-    answer = sys.stdin.read() if a.answer == "-" else open(a.answer, encoding="utf-8").read()
+    if a.answer == "-":
+        answer = sys.stdin.read()
+    else:
+        with open(a.answer, encoding="utf-8") as f:
+            answer = f.read()
     score = verify(task, answer, reward_mode=a.reward_mode, time_limit=a.time_limit)
     print(json.dumps(score.to_dict(), indent=2))
     return 0
@@ -87,7 +91,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     e.set_defaults(fn=_export)
 
     args = p.parse_args(argv)
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"opsgym: error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":  # pragma: no cover
