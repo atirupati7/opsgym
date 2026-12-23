@@ -193,7 +193,8 @@ class OpsGymInteractiveEnv(OpsGymEnv):
         info: Dict[str, Any] = {"task_id": self.task.id, "step": self._steps, "tool": tool}
         reward, terminated = 0.0, False
         if tool == "submit":
-            answer = cmd["answer"] if isinstance(cmd["answer"], dict) else ""  # non-objects do not parse
+            answer = cmd.get("answer")
+            answer = answer if isinstance(answer, dict) else ""  # non-objects do not parse
             score = verify(self.task, answer, reward_mode=self.reward_mode, time_limit=self.time_limit)
             obs = format_score(score)
             reward, terminated = float(score.reward), True
