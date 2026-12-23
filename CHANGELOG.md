@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Export validates comma-separated family/difficulty names before writing and replaces JSONL files atomically, preserving existing output on failure or interruption (#16).
+
 ### Added
 
 - Procedural operations-research tasks (scheduling, routing, packing, rostering,

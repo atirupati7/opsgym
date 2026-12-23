@@ -15,6 +15,7 @@ compares against it, only against ``reference_objective``; use
 from __future__ import annotations
 
 import json
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Union
 
@@ -24,8 +25,21 @@ from .families import FAMILIES
 from .splits import split_of, split_seeds
 
 COLUMNS = (
-    "id", "family", "version", "difficulty", "seed", "split", "sense", "objective_name", "prompt",
-    "instance", "params", "answer", "reference_objective", "reference_proven_optimal", "reference_solver",
+    "id",
+    "family",
+    "version",
+    "difficulty",
+    "seed",
+    "split",
+    "sense",
+    "objective_name",
+    "prompt",
+    "instance",
+    "params",
+    "answer",
+    "reference_objective",
+    "reference_proven_optimal",
+    "reference_solver",
 )
 
 
@@ -95,11 +109,18 @@ def write_jsonl(rows: Iterable[Dict[str, Any]], path: Union[str, Path]) -> int:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     count = 0
-    with path.open("w", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
-            count += 1
-    return count
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, prefix=".opsgym-export-", delete=False) as f:
+            temporary = Path(f.name)
+            for row in rows:
+                f.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
+                count += 1
+        temporary.replace(path)
+        return count
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def read_jsonl(path: Union[str, Path]) -> List[Dict[str, Any]]:

@@ -42,3 +42,23 @@ def test_hf_dataset():
     assert len(ds) == 4 and set(ds.column_names) == set(COLUMNS)
     task = row_to_task(ds[0])
     assert opsgym.verify(task, ds[0]["answer"]).reward == 1.0
+
+
+@pytest.mark.parametrize("existing", [False, True])
+@pytest.mark.parametrize("failure", [ValueError("broken row"), KeyboardInterrupt()])
+def test_failed_write_preserves_target_and_removes_temporary_file(tmp_path, existing, failure):
+    path = tmp_path / "output.jsonl"
+    if existing:
+        path.write_text("original\n")
+
+    def rows():
+        yield {"id": 1}
+        raise failure
+
+    with pytest.raises(type(failure)):
+        write_jsonl(rows(), path)
+    if existing:
+        assert path.read_text() == "original\n"
+        assert list(tmp_path.iterdir()) == [path]
+    else:
+        assert list(tmp_path.iterdir()) == []
