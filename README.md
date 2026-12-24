@@ -250,6 +250,7 @@ One core (`generate`, `verify`) with thin adapters:
 | Python API | `opsgym.generate(family, seed, difficulty) -> Task`, `opsgym.verify(task, answer) -> Score` | stable for v0 |
 | Gymnasium | `OpsGym/<Family>-<Difficulty>-v0` (one step: prompt → answer → reward) and `...-Interactive-v0` (`check` for verifier feedback, then `submit`); text spaces; `check_env` passes on all 42 IDs in CI | stable for v0 |
 | Streams | `opsgym.streams`: phase definitions, sealed evaluation sets, retention metrics, a curriculum sampler; Gymnasium `OpsGym/Stream-<Name>-v0` (`check_env` passes on all 4 IDs in CI); rows, a TRL reward function and a TRL `environment_factory` ([contract](docs/streams.md)) | metrics and Gymnasium stable for v0; trainer adapters experimental |
+| TRL | `opsgym.integrations.trl`: training rows (`grpo_rows`, `grpo_dataset`; train split by default, test split refused), a `GRPOTrainer` reward function scored by `opsgym.verify` against the reference stored in each row, and an `environment_factory` with `check` and `submit` tools ([example](examples/python/trl_grpo.py), [docs](docs/training.md#trl-on-the-base-families)) | experimental; the contract is tested in CI (TRL not installed); a CPU plumbing smoke with a random-weight model is the only TRL run ([receipt](benchmarks/results/train/trl-base-smoke)) |
 | reasoning-gym | `opsgym.integrations.reasoning_gym`: a `ProceduralDataset` with `score_answer`; `register()` adds `opsgym_<family>` to reasoning-gym's registry | experimental; tested against reasoning-gym 0.1.25 |
 | verifiers | the `opsgym-verifiers` taskset (`verifiers.v1`, Python 3.11+): `vf-validate opsgym-verifiers --taskset.family cvrp --runtime.type subprocess` | experimental; tested against verifiers 0.5.1 |
 | roles line | `opsgym.roles.generate` / `opsgym.roles.verify`, `OpsGym/Roles-*-v0`, reasoning-gym `opsgym_roles_*`, verifiers `roles_*`, LLM harness `--families roles` ([contract](docs/roles.md)) | experimental; baselines, plus one small-model floor on easy |
@@ -321,8 +322,10 @@ CUDA machine with one command, with its hypotheses and analysis plan registered 
 instances are deliberately small, so that every reference optimum can be proven
 in seconds.
 
-CI runs the tests (including the golden task hashes), the quickstart and the
-committed-baseline check on Linux (Python 3.10 and 3.13), macOS (3.13) and Windows (3.13).
+CI runs the tests (including the golden task hashes), the quickstart and the base and
+streams committed-baseline checks on Linux (Python 3.10 and 3.13), macOS (3.13) and Windows
+(3.13). The committed roles rows are checked on Linux only (see below), and the verifiers
+integration tests run on Linux with Python 3.13.
 
 opsgym is built by [Skelf Labs](https://github.com/skelf-labs), an open-research AI
 lab based in Scotland, as part of its work on environments whose rewards are
@@ -407,8 +410,10 @@ to the single-decision tasks here.
   ([sealed evaluation](docs/environment.md#sealed-evaluation)).
 - **The v0 baseline run did not record its machine** (only Python, OR-Tools and the
   process count), so its solve times are indicative only. New runs record the CPU.
-- **CI runs on Linux only** (Python 3.10 and 3.13). Other platforms are expected to
-  work, because the generators are pure Python, but are not tested.
+- **CI covers macOS and Windows with one Python version.** The tests, the quickstart and
+  the base and streams baseline checks run on Linux (Python 3.10 and 3.13) and on macOS
+  and Windows (Python 3.13 only). The committed roles rows are checked on Linux only, and
+  the verifiers integration tests run only on Linux with Python 3.13.
 
 ## Repository map
 
@@ -419,7 +424,7 @@ to the single-decision tasks here.
 | [`train/`](train) | the GRPO recipe (a separate, locked uv project): `recipe.py`, `grpo.py`, `eval_checkpoint.py`, `run.sh`, `configs/` ([`docs/training.md`](docs/training.md)) |
 | [`benchmarks/`](benchmarks) | `benchmark.py`, `roles_benchmark.py`, `streams_benchmark.py`; their committed outputs are in `benchmarks/results/` (`baselines_v0.*`, `llm/`, `roles/`, `streams/`) |
 | [`docs/`](docs) | the contracts: [`tasks.md`](docs/tasks.md), [`environment.md`](docs/environment.md), [`baselines.md`](docs/baselines.md), [`roles.md`](docs/roles.md), [`streams.md`](docs/streams.md); the training recipe: [`training.md`](docs/training.md) |
-| [`examples/`](examples) | `python/quickstart.py`, which CI runs and checks against this README |
+| [`examples/`](examples) | `python/quickstart.py`, which CI runs and checks against this README; `python/trl_grpo.py`, GRPO with TRL on the base families |
 | [`tests/`](tests) | pytest suite: verifiers, generators, every Gymnasium ID, seals, integrations |
 | [`requirements/`](requirements) | `ci-constraints.txt`, the locked dependency versions CI installs with |
 | [`.github/`](.github) | `workflows/ci.yml` (lint, tests, quickstart, benchmark reproduction) and `workflows/release.yml` (manual or tag-triggered build) |

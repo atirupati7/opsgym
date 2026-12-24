@@ -84,3 +84,31 @@ def test_step_before_reset_raises():
     env = gym.make("OpsGym/Knapsack-Easy-v0").unwrapped
     with pytest.raises(RuntimeError):
         env.step("{}")
+
+
+def test_interactive_submit_without_answer():
+    env = gym.make("OpsGym/Knapsack-Easy-Interactive-v0")
+    try:
+        env.reset(options={"task_seed": 10_000})
+        obs, reward, terminated, truncated, info = env.step('{"tool": "submit"}')
+        assert reward == 0.0 and terminated and not truncated
+        assert info["score"]["parsed"] is False
+        assert "Could not read an answer" in obs
+        with pytest.raises(RuntimeError):
+            env.step('{"tool": "submit"}')
+    finally:
+        env.close()
+
+
+def test_interactive_check_without_answer_continues():
+    env = gym.make("OpsGym/Knapsack-Easy-Interactive-v0")
+    try:
+        env.reset(options={"task_seed": 10_000})
+        obs, reward, terminated, truncated, info = env.step('{"tool": "check"}')
+        assert reward == 0.0 and not terminated and not truncated
+        assert info["check"]["feasible"] is False
+        assert info["check"]["violations"] and "Violations:" in obs
+        _, _, terminated, truncated, _ = env.step('{"tool": "check"}')
+        assert not terminated and not truncated
+    finally:
+        env.close()
