@@ -1,11 +1,15 @@
 # Releasing opsgym
 
-Releases go to PyPI through
-[Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (OIDC) from
-`.github/workflows/release.yml`. No PyPI API token is stored in GitHub. Pushing a
-`v*` tag builds the sdist and wheel, runs `twine check --strict`, installs the
-wheel into a clean venv and creates a Gymnasium environment from it, then
-publishes.
+Pushing a `v*` tag runs `.github/workflows/release.yml`: it builds the sdist and
+wheel, runs `twine check --strict`, installs the wheel into a clean venv and
+creates a Gymnasium environment from it, then creates the GitHub Release. A tag
+push does not publish to PyPI.
+
+Publishing to PyPI is a manual step: run the Release workflow by hand
+(**Actions → Release → Run workflow**, with the release tag selected as the ref)
+once the owner approves. That run repeats the build and checks, then uploads
+through [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (OIDC).
+No PyPI API token is stored in GitHub.
 
 ## One-time setup (before the first release)
 
@@ -49,8 +53,7 @@ on <https://test.pypi.org> and temporarily setting
 3. Rename the `## [Unreleased]` section of `CHANGELOG.md` to
    `## [X.Y.Z] - YYYY-MM-DD` (and start a new empty `## [Unreleased]` above it).
    On the tag push, the workflow creates the GitHub Release with that section as
-   its notes before publishing to PyPI. If the section is missing, the release
-   job fails and nothing is published.
+   its notes. If the section is missing, the release job fails.
 4. Optional dry run: **Actions → Release → Run workflow** on `main`. It runs the
    build and every check, and skips the publish job.
    Or locally:
@@ -60,7 +63,7 @@ on <https://test.pypi.org> and temporarily setting
    rm -rf dist && python -m build && python -m twine check --strict dist/*
    ```
 
-5. Tag and push (this is the release):
+5. Tag and push (this creates the GitHub Release, not a PyPI upload):
 
    ```bash
    git switch main && git pull --ff-only
@@ -68,8 +71,9 @@ on <https://test.pypi.org> and temporarily setting
    git push origin v0.1.0
    ```
 
-6. If you added a required reviewer, approve the `pypi` deployment in the
-   workflow run. Then check <https://pypi.org/project/opsgym/> and, from a
+6. Once the owner approves a PyPI upload, run **Actions → Release → Run
+   workflow** with the tag (e.g. `v0.1.0`) selected as the ref. If you added a
+   required reviewer, approve the `pypi` deployment in that run. Then check <https://pypi.org/project/opsgym/> and, from a
    clean venv:
 
    ```bash

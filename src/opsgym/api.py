@@ -60,9 +60,13 @@ def gap_of(sense: str, objective: int, reference: int) -> float:
     return max(raw, 0.0)
 
 
-def reward_of(mode: str, feasible: bool, gap: Optional[float]) -> float:
+def _validate_reward_mode(mode: str) -> None:
     if mode not in REWARD_MODES:
         raise ValueError(f"unknown reward mode {mode!r}; choose one of {REWARD_MODES}")
+
+
+def reward_of(mode: str, feasible: bool, gap: Optional[float]) -> float:
+    _validate_reward_mode(mode)
     if not feasible:
         return 0.0
     if mode == "feasibility":
@@ -88,6 +92,7 @@ def verify(
     ``time_limit``) if the task does not carry one yet. Under
     ``reward_mode="feasibility"`` no reference is needed or computed.
     """
+    _validate_reward_mode(reward_mode)
     fam = get_family(task.family)
     if task.version != fam.version:
         raise ValueError(
