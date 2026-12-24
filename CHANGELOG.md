@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Interactive environments end the episode with reward 0 when a `submit` command has no `answer`, instead of raising `KeyError` (#20).
 - The CLI reports missing files, malformed task JSON and invalid seeds without tracebacks (#17).
 
 ### Added
@@ -26,5 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   harness for any OpenAI-compatible chat endpoint.
 - A GRPO training recipe for the roles line (TRL `GRPOTrainer`).
 - `CLAIMS.md`, a ledger of every number in the README and docs.
+- TRL integration for the base families: `opsgym.integrations.trl` gives training rows,
+  a `GRPOTrainer` reward function scored by `opsgym.verify`, and a check/submit
+  `environment_factory`, with `examples/python/trl_grpo.py` (#1).
+
+### Fixed
+
+- The README and CLAIMS.md no longer say CI is Linux-only; tests run on Linux, macOS and Windows (#23).
 
 [Unreleased]: https://github.com/skelf-labs/opsgym/commits/main

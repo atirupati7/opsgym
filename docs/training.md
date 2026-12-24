@@ -20,6 +20,7 @@ Code: [`train/`](../train).
 - [Pre-registered hypotheses and analysis plan](#pre-registered-hypotheses-and-analysis-plan)
 - [What success and failure would look like](#what-success-and-failure-would-look-like)
 - [What doesn't work yet](#what-doesnt-work-yet)
+- [TRL on the base families](#trl-on-the-base-families)
 - [References](#references)
 
 ## One command
@@ -318,6 +319,56 @@ three per arm if the budget allows, then all reported); any statement about hard
 - **One training seed per arm** in the pre-registered config, so training variance is
   not estimated.
 - The lock covers Linux only (x86_64 and aarch64).
+
+## TRL on the base families
+
+The recipe above is for the roles line. For the seven base families, a lighter
+interface plugs opsgym into TRL's `GRPOTrainer` directly
+([`opsgym.integrations.trl`](../src/opsgym/integrations/trl.py)). It is
+experimental, and nothing on this page is a result from it.
+
+```python
+from trl import GRPOConfig, GRPOTrainer
+from opsgym.integrations.trl import environment_factory, grpo_dataset, reward_func
+
+ds = grpo_dataset(n=200, families=["jobshop", "cvrp"], difficulties=["easy", "medium"])
+
+# Single turn: the reward function scores each completion with opsgym.verify.
+GRPOTrainer(model="Qwen/Qwen2.5-0.5B-Instruct", reward_funcs=reward_func,
+            train_dataset=ds, args=GRPOConfig(output_dir="out")).train()
+
+# Multi-turn: the model calls check (verifier feedback, no reference) and submit.
+GRPOTrainer(model="Qwen/Qwen3-1.7B", environment_factory=environment_factory(),
+            train_dataset=ds, args=GRPOConfig(output_dir="out")).train()
+```
+
+- **Rows.** `grpo_rows(n, split="train", families, difficulties)` gives one row per
+  task: `prompt` (chat messages, with an instruction to answer in a ```json block),
+  `task` (the [export](environment.md) row as JSON, with the exact reference),
+  `task_id`, `family`, `difficulty` and `seed`. `split` is `train` (the default) or
+  `dev`; `test` is refused, because the test split is sealed for final evaluation.
+- **Reward.** `reward_func(completions, task, **kwargs)` returns `opsgym.verify`'s
+  linear reward for each completion: 0 if unreadable or infeasible, else
+  `max(0, 1 − gap)`. It reads the reference from the row, so scoring never runs the
+  solver. `make_reward_func("feasibility")` gives the feasibility-only reward.
+- **Tools.** `environment_factory(max_checks=8)` gives TRL one `OpsToolEnv` per
+  rollout. `reset(**row)` reads the row's `task`; `check(answer)` reports feasibility,
+  violations and the objective (at most `max_checks` times); `submit(answer)` scores
+  and ends the episode; `get_reward()` returns the submitted reward.
+- **Script.** [`examples/python/trl_grpo.py`](../examples/python/trl_grpo.py) wraps
+  both paths (`--tools` for the multi-turn one, `--cpu` for a CPU run).
+
+CI tests the contract without TRL (`tests/test_trl_integration.py`). As a plumbing
+check only, both paths of the script ran two optimizer steps on CPU under TRL 1.20.0
+and torch 2.11.0 (the `train/` lock) with `trl-internal-testing/tiny-Qwen2ForCausalLM-2.5`,
+a random-weight test model, so every reward was 0:
+
+```bash
+cd train && uv sync --extra cpu && cd ..
+train/.venv/bin/python examples/python/trl_grpo.py --cpu \
+    --model trl-internal-testing/tiny-Qwen2ForCausalLM-2.5 --families knapsack,jobshop \
+    --n 4 --max-steps 2 --num-generations 2 --max-completion-length 32 [--tools]
+```
 
 ## References
 
