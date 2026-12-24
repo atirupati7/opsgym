@@ -40,6 +40,8 @@ def test_split_and_task_seed_option():
     assert 0 <= info["task_seed"] < 10_000
     _, info = env.reset(options={"task_seed": 7})
     assert info["task_seed"] == 7 and info["task_id"] == "opsgym/knapsack-v0/easy/7"
+    with pytest.raises(ValueError, match="outside every split"):
+        env.reset(options={"task_seed": 2**31})
 
 
 @pytest.mark.parametrize("family", opsgym.FAMILIES)

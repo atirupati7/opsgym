@@ -126,6 +126,12 @@ def test_custom_params_and_errors():
         generate("knapsack", -1)
 
 
+def test_generate_respects_train_split_upper_bound():
+    assert generate("knapsack", 2**31 - 1, "easy").seed == 2**31 - 1
+    with pytest.raises(ValueError, match="outside every split"):
+        generate("knapsack", 2**31, "easy")
+
+
 def test_task_dict_roundtrip():
     t = generate("cvrp", 5, "easy", solve=True)
     t2 = opsgym.Task.from_dict(json.loads(json.dumps(t.to_dict())))
