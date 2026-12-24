@@ -42,9 +42,17 @@ def _verify(a: argparse.Namespace) -> int:
     return 0
 
 
+def _csv_names(value: str, choices, kind: str) -> List[str]:
+    names = [name.strip() for name in value.split(",")]
+    for name in names:
+        if name not in choices:
+            raise argparse.ArgumentTypeError(f"unknown {kind} {name!r}; choose from {', '.join(sorted(choices))}")
+    return names
+
+
 def _export(a: argparse.Namespace) -> int:
-    fams = a.families.split(",") if a.families else None
-    diffs = a.difficulties.split(",") if a.difficulties else None
+    fams = a.families
+    diffs = a.difficulties
     rows = iter_rows(a.split, a.n, fams, diffs, a.offset, a.time_limit)
     if a.format == "jsonl":
         n = write_jsonl(rows, a.out)
@@ -83,8 +91,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     e.add_argument("--split", choices=sorted(SPLITS), default="test")
     e.add_argument("--n", type=int, default=100, help="seeds per (family, difficulty)")
     e.add_argument("--offset", type=int, default=0)
-    e.add_argument("--families", help="comma-separated (default: all)")
-    e.add_argument("--difficulties", help="comma-separated (default: all)")
+    e.add_argument("--families", type=lambda value: _csv_names(value, FAMILIES, "family"), help="comma-separated (default: all)")
+    e.add_argument(
+        "--difficulties", type=lambda value: _csv_names(value, DIFFICULTIES, "difficulty"), help="comma-separated (default: all)"
+    )
     e.add_argument("--format", choices=("jsonl", "hf"), default="jsonl")
     e.add_argument("--out", required=True)
     e.add_argument("--time-limit", type=float, default=DEFAULT_TIME_LIMIT)

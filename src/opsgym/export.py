@@ -15,6 +15,8 @@ compares against it, only against ``reference_objective``; use
 from __future__ import annotations
 
 import json
+import shutil
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Union
 
@@ -95,11 +97,19 @@ def write_jsonl(rows: Iterable[Dict[str, Any]], path: Union[str, Path]) -> int:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     count = 0
-    with path.open("w", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
-            count += 1
-    return count
+    # A private directory lets normal file creation apply umask without changing it.
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".opsgym-export-") as directory:
+        temporary = Path(directory) / "output.jsonl"
+        with temporary.open("x", encoding="utf-8") as f:
+            for row in rows:
+                f.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
+                count += 1
+        try:
+            shutil.copymode(path, temporary)
+        except FileNotFoundError:
+            pass  # A new export keeps the mode assigned at creation.
+        temporary.replace(path)
+        return count
 
 
 def read_jsonl(path: Union[str, Path]) -> List[Dict[str, Any]]:
