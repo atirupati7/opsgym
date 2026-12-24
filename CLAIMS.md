@@ -31,7 +31,7 @@ written by the run itself.
 | **LLM-i9** | Intel Core i9-12950HX (24 threads), shared, load average 40–90, CPU only; llama.cpp `llama-server` b13171 (commit `88405c1af`), 4 threads, one request at a time; Python 3.13.15, OR-Tools 9.15.6755 (`*.meta.json`) | nothing material |
 | **roles-run** | x86_64, CPU only, Python 3.13.15, OR-Tools 9.15.6755, 1 CP-SAT worker, 8 processes (`roles_v0_*.md` headers) | the CPU model. Reported in `docs/roles.md`: a shared 24-thread Intel i9-12950HX. |
 | **streams-run** | Python 3.12.14, OR-Tools 9.15.6755, 8 processes, 633 s wall (`streams_v0.md` header) | the CPU model. Reported: Intel i9-12950HX, CPU only. |
-| **CI** | GitHub Actions `ubuntu-latest`, Python 3.10 and 3.13, dependencies from [`requirements/ci-constraints.txt`](requirements/ci-constraints.txt) | — |
+| **CI** | GitHub Actions `ubuntu-latest`, Python 3.11 and 3.13, dependencies from [`requirements/ci-constraints.txt`](requirements/ci-constraints.txt) | — |
 
 `benchmarks/benchmark.py` now writes a `machine` line (CPU model and core count)
 into every new summary.
@@ -101,8 +101,9 @@ into every new summary.
 | 42 base Gymnasium IDs (7 families × 3 difficulties × 2 modes), plus 6 roles IDs and 4 stream IDs; `check_env` passes on all of them | `src/opsgym/envs.py`, `src/opsgym/roles/envs.py`, `src/opsgym/streams/env.py`; `tests/test_envs.py`, `tests/test_roles.py`, `tests/test_streams_env.py` | `python -m pytest -q` | every push to main | CI |
 | README quickstart output (makespan 29, optimum 26, gap 0.115, reward 0.885, ...) | [`examples/python/quickstart.py`](examples/python/quickstart.py); `tests/test_quickstart.py` checks it against the README | `python examples/python/quickstart.py` | every push to main | CI (deterministic) |
 | prompts are 700 to 2,600 characters (seeds 0–19 of every family and difficulty) | recomputed from the deterministic generators (701–2,604) | D | 2259e6b | any (deterministic) |
-| tasks identical across Python 3.10–3.13 and platforms | golden hashes in `tests/test_generators.py` | `python -m pytest -q tests/test_generators.py` | every push to main | CI (Linux, macOS, Windows) |
+| tasks identical across Python 3.11–3.13 and platforms | golden hashes in `tests/test_generators.py` | `python -m pytest -q tests/test_generators.py` | every push to main | CI (Linux, macOS, Windows) |
 | tested against reasoning-gym 0.1.25 and verifiers 0.5.1 (Python 3.11+) | `requirements/ci-constraints.txt`; `tests/test_reasoning_gym.py`, `tests/test_verifiers_integration.py` | `python -m pytest -q` | every push to main | CI |
+| Inspect AI tasks run end to end under inspect_ai 0.3.298 with the offline `mockllm/model` (plumbing only: reference answers score 1, unreadable replies 0, `check_solution` output never contains the reward; no real model evaluated) | `src/opsgym_inspect/`, `tests/test_inspect.py`, `requirements/inspect-constraints.txt` | `python -m pytest -q tests/test_inspect.py` | every push to main | CI (ubuntu-latest, Python 3.13) |
 | split table: test 0–9,999, dev 10,000–19,999, train 20,000–2³¹−1; baselines on test seeds 0–29; reasoning-gym default seed 20,000 (was 0 before 2026-12-17) | `src/opsgym/splits.py`, `src/opsgym/integrations/reasoning_gym.py`; `tests/test_splits_seal.py` | n/a (definitions) | d032505 (table), f906eea (seal, default) | n/a |
 | Text spaces `max_length` 32,768; env defaults `time_limit` 30 s and `max_steps` 8; feedback shows the first 20 violations | `src/opsgym/envs.py` (`MAX_TEXT`, `max_steps`), `src/opsgym/core.py` (`DEFAULT_TIME_LIMIT`), `src/opsgym/families/_util.py` (`MAX_VIOLATIONS`) | n/a (definitions) | d032505 | n/a |
 | reward formula and its worked example (25% worse earns 0.75; twice the optimum earns 0) | `src/opsgym/api.py` (`gap_of`, `reward_of`); `tests/test_verifier.py` | n/a (definitions) | d032505 | n/a |
@@ -110,7 +111,7 @@ into every new summary.
 | generator RNG: first 8 bytes of `sha256("opsgym:<family>:v<version>:<difficulty>:<seed>")` | `src/opsgym/core.py` (`make_rng`) | n/a (definitions) | d032505 | n/a |
 | family knob tables (sizes per difficulty, `max_duration`, `target_routes`, `grid`, `max_demand`, `capacity_ratio`, aisle sizes, `capacity`, `n_disruptions`) and the README "Families" and "Instances are small" sizes | `src/opsgym/families/*.py` (`presets`) | n/a (definitions) | d032505 | n/a |
 | family constants: rostering requirement lowered with probability 0.25, unavailability 0.3 per day off, day-off penalty 5, costs 1–5; random rostering up to 100 restarts; jobshop_repair `plan_trials` 50 and its disruption ranges; roster_repair `change_cost` 10; knapsack value ranges; cvrp and order_batching limited to 16 customers or orders | `src/opsgym/families/rostering.py`, `jobshop_repair.py`, `roster_repair.py`, `knapsack.py`, `cvrp.py`, `batching.py` | n/a (definitions) | d032505 | n/a |
-| CI runs the tests, quickstart and base and streams baseline checks on Linux (Python 3.10, 3.13), macOS and Windows (3.13); roles rows on Linux only | `.github/workflows/ci.yml` | n/a | — | CI |
+| CI runs the tests, quickstart and base and streams baseline checks on Linux (Python 3.11, 3.13), macOS and Windows (3.13); roles rows on Linux only | `.github/workflows/ci.yml` | n/a | — | CI |
 
 ## Roles line (README "Roles: repair with stakes" and "What doesn't work yet", docs/roles.md)
 

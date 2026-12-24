@@ -99,7 +99,7 @@ Every prompt ends by asking for the answer in a ```` ```json ```` block.
   `sha256("opsgym:<family>:v<version>:<difficulty>:<seed>")`. Generators only use
   `random`, `randint`, `randrange`, `choice` and `shuffle`, whose output for an
   integer seed is fixed across CPython 3 versions and platforms. CI checks golden
-  hashes of the seed-0 tasks on Python 3.10 and 3.13.
+  hashes of the seed-0 tasks on Python 3.11 and 3.13.
 - Splits are fixed by seed range ([`splits.py`](../src/opsgym/splits.py)):
   `test` 0–9,999, `dev` 10,000–19,999, `train` 20,000–2³¹−1. The test split is sealed:
   only final-evaluation code reads it, and a test fails if development code does

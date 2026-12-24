@@ -12,7 +12,7 @@ test seeds: random 0.20, greedy 0.23, optimum 1.00). Receipt:
 [![CI](https://github.com/skelf-labs/opsgym/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/skelf-labs/opsgym/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/skelf-labs/opsgym?style=flat-square)](https://github.com/skelf-labs/opsgym/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg?style=flat-square)](LICENSE)
-[![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?style=flat-square)](pyproject.toml)
+[![Python 3.11–3.13](https://img.shields.io/badge/python-3.11%E2%80%933.13-3776ab.svg?style=flat-square)](pyproject.toml)
 [![Gymnasium](https://img.shields.io/badge/gymnasium-OpsGym%2F*--v0-9cf.svg?style=flat-square)](docs/environment.md)
 [![Status](https://img.shields.io/badge/status-research-yellow.svg?style=flat-square)](#status)
 
@@ -105,7 +105,7 @@ and paired comparisons in [`docs/baselines.md`](docs/baselines.md).
 ```bash
 git clone https://github.com/skelf-labs/opsgym.git
 cd opsgym
-python -m venv .venv && . .venv/bin/activate     # Python 3.10–3.13
+python -m venv .venv && . .venv/bin/activate     # Python 3.11–3.13
 pip install -e .                                  # installs gymnasium and ortools
 ```
 
@@ -252,15 +252,17 @@ One core (`generate`, `verify`) with thin adapters:
 | Gymnasium | `OpsGym/<Family>-<Difficulty>-v0` (one step: prompt → answer → reward) and `...-Interactive-v0` (`check` for verifier feedback, then `submit`); text spaces; `check_env` passes on all 42 IDs in CI | stable for v0 |
 | Streams | `opsgym.streams`: phase definitions, sealed evaluation sets, retention metrics, a curriculum sampler; Gymnasium `OpsGym/Stream-<Name>-v0` (`check_env` passes on all 4 IDs in CI); rows, a TRL reward function and a TRL `environment_factory` ([contract](docs/streams.md)) | metrics and Gymnasium stable for v0; trainer adapters experimental |
 | TRL | `opsgym.integrations.trl`: training rows (`grpo_rows`, `grpo_dataset`; train split by default, test split refused), a `GRPOTrainer` reward function scored by `opsgym.verify` against the reference stored in each row, and an `environment_factory` with `check` and `submit` tools ([example](examples/python/trl_grpo.py), [docs](docs/training.md#trl-on-the-base-families)) | experimental; the contract is tested in CI (TRL not installed); a CPU plumbing smoke with a random-weight model is the only TRL run ([receipt](benchmarks/results/train/trl-base-smoke)) |
+| OpenEnv | `python -m opsgym.integrations.openenv` (extra `openenv`): an OpenEnv server, one task per episode, MCP tools `get_task`, `check` and `submit`, reward from `opsgym.verify`; `reset(family, difficulty, seed)`, test split refused; `openenv.yaml` and Dockerfile in [`integrations/openenv/`](integrations/openenv) ([docs](docs/environment.md#other-interfaces), [example](examples/python/openenv_client.py)) | experimental; a scripted episode per family over WebSocket and `openenv validate` run in CI (openenv 1.2.0); no model has been run through it |
 | reasoning-gym | `opsgym.integrations.reasoning_gym`: a `ProceduralDataset` with `score_answer`; `register()` adds `opsgym_<family>` to reasoning-gym's registry | experimental; tested against reasoning-gym 0.1.25 |
 | verifiers | the `opsgym-verifiers` taskset (`verifiers.v1`, Python 3.11+): `vf-validate opsgym-verifiers --taskset.family cvrp --runtime.type subprocess` | experimental; tested against verifiers 0.5.1 |
+| Inspect AI | `opsgym_inspect` (Python 3.11+): `inspect eval opsgym_inspect/opsgym -T family=knapsack` (single turn) and `opsgym_repair` (a ReAct agent with a `check_solution` tool that never reveals the reward), scored by `opsgym.verify` against the stored reference, no judge model ([docs](docs/environment.md#other-interfaces)) | experimental; tested end to end with Inspect's offline `mockllm/model` against inspect_ai 0.3.298; no real model evaluated through it yet |
 | roles line | `opsgym.roles.generate` / `opsgym.roles.verify`, `OpsGym/Roles-*-v0`, reasoning-gym `opsgym_roles_*`, verifiers `roles_*`, LLM harness `--families roles` ([contract](docs/roles.md)) | experimental; baselines, plus one small-model floor on easy |
 | LLM baseline | `python -m opsgym.baselines.llm`: prompts any OpenAI-compatible chat endpoint at temperature 0 with a fixed template, scores replies with `opsgym.verify`, and records every reply ([results](docs/baselines.md#language-model-baselines)) | experimental |
 | datasets | `opsgym export` writes JSONL or a Hugging Face `datasets` dataset with fixed columns; splits by seed range (test 0–9,999, dev 10,000–19,999, train 20,000+). The test split is sealed: only final evaluation reads it, and a test fails if development code does ([sealed evaluation](docs/environment.md#sealed-evaluation)) | stable for v0 |
 
 The environment contract (spaces, episodes, seeding, `info` keys) is in
 [`docs/environment.md`](docs/environment.md). Install extras with
-`pip install -e ".[hf,reasoning-gym,verifiers]"`.
+`pip install -e ".[hf,reasoning-gym,verifiers,inspect,openenv]"`.
 
 ## Continual-learning streams
 
@@ -324,7 +326,7 @@ instances are deliberately small, so that every reference optimum can be proven
 in seconds.
 
 CI runs the tests (including the golden task hashes), the quickstart and the base and
-streams committed-baseline checks on Linux (Python 3.10 and 3.13), macOS (3.13) and Windows
+streams committed-baseline checks on Linux (Python 3.11 and 3.13), macOS (3.13) and Windows
 (3.13). The committed roles rows are checked on Linux only (see below), and the verifiers
 integration tests run on Linux with Python 3.13.
 
@@ -412,7 +414,7 @@ to the single-decision tasks here.
 - **The v0 baseline run did not record its machine** (only Python, OR-Tools and the
   process count), so its solve times are indicative only. New runs record the CPU.
 - **CI covers macOS and Windows with one Python version.** The tests, the quickstart and
-  the base and streams baseline checks run on Linux (Python 3.10 and 3.13) and on macOS
+  the base and streams baseline checks run on Linux (Python 3.11 and 3.13) and on macOS
   and Windows (Python 3.13 only). The committed roles rows are checked on Linux only, and
   the verifiers integration tests run only on Linux with Python 3.13.
 
@@ -422,10 +424,11 @@ to the single-decision tasks here.
 |---|---|
 | [`src/opsgym/`](src/opsgym) | the package: `api.py` (`generate`, `verify`), `families/` (generators, checkers, exact references, greedy and random baselines), `envs.py` (Gymnasium), `splits.py` (seed table and the test-split seal), `roles/`, `streams/`, `integrations/` (reasoning-gym), `baselines/llm.py` (language-model harness), `export.py`, `cli.py` |
 | [`src/opsgym_verifiers/`](src/opsgym_verifiers) | the `opsgym-verifiers` taskset for the verifiers library |
+| [`src/opsgym_inspect/`](src/opsgym_inspect) | Inspect AI tasks (`opsgym`, `opsgym_repair`) and their scorers |
 | [`train/`](train) | the GRPO recipe (a separate, locked uv project): `recipe.py`, `grpo.py`, `eval_checkpoint.py`, `run.sh`, `configs/` ([`docs/training.md`](docs/training.md)) |
 | [`benchmarks/`](benchmarks) | `benchmark.py`, `roles_benchmark.py`, `streams_benchmark.py`; their committed outputs are in `benchmarks/results/` (`baselines_v0.*`, `llm/`, `roles/`, `streams/`) |
 | [`docs/`](docs) | the contracts: [`tasks.md`](docs/tasks.md), [`environment.md`](docs/environment.md), [`baselines.md`](docs/baselines.md), [`roles.md`](docs/roles.md), [`streams.md`](docs/streams.md); the training recipe: [`training.md`](docs/training.md) |
-| [`examples/`](examples) | `python/quickstart.py`, which CI runs and checks against this README; `python/trl_grpo.py`, GRPO with TRL on the base families |
+| [`examples/`](examples) | `python/quickstart.py`, which CI runs and checks against this README; `python/trl_grpo.py`, GRPO with TRL on the base families; `python/inspect_eval.py`, an Inspect AI evaluation (offline by default) |
 | [`tests/`](tests) | pytest suite: verifiers, generators, every Gymnasium ID, seals, integrations |
 | [`requirements/`](requirements) | `ci-constraints.txt`, the locked dependency versions CI installs with |
 | [`.github/`](.github) | `workflows/ci.yml` (lint, tests, quickstart, benchmark reproduction) and `workflows/release.yml` (manual or tag-triggered build) |

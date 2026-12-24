@@ -45,7 +45,7 @@ from opsgym.streams.sampler import PrioritizedConfig, PrioritizedSampler, Unifor
 
 try:  # Python 3.11+
     import tomllib as _toml
-except ImportError:  # pragma: no cover - Python 3.10 (CI): tomli ships with pytest there
+except ImportError:  # pragma: no cover - Python < 3.11 only
     import tomli as _toml  # type: ignore[no-redef]
 
 HERE = Path(__file__).resolve().parent

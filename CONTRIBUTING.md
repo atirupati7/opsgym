@@ -69,4 +69,4 @@ exploited by a trained policy, report it privately as described in
 
 Keep changes focused, add tests, update the docs, and make sure `pytest -q` and the
 quickstart pass. CI runs the tests, the quickstart and the committed-baseline check
-on Linux (Python 3.10 and 3.13), macOS (3.13) and Windows (3.13).
+on Linux (Python 3.11 and 3.13), macOS (3.13) and Windows (3.13).

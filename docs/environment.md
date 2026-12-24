@@ -130,7 +130,7 @@ Episodes are short, so no discounting is applied or needed.
 - `reset(seed=s)` seeds the env's `np_random`. The task seed is then drawn uniformly
   from the configured split's range. The same `seed` gives the same task.
   `options={"task_seed": k}` selects task `k` directly, whatever the split.
-- The task for `(family, difficulty, task_seed)` is identical across Python 3.10–3.13
+- The task for `(family, difficulty, task_seed)` is identical across Python 3.11–3.13
   and platforms (pure-Python generators; golden hashes are checked in CI).
 - The reward for a given answer is deterministic whenever the reference is proven
   optimal, which held on every benchmark seed. Wall-clock time limits on the
@@ -241,6 +241,58 @@ them through the library's `Task.score`, and they run
 `vf-validate opsgym-verifiers --runtime.type subprocess`, which performs the gold
 check and the no-op check on each task. In verifiers 0.5 an environment is loaded
 from its taskset id; there is no separate `load_environment` function to export.
+
+**Inspect AI** ([`src/opsgym_inspect/`](../src/opsgym_inspect)): Inspect tasks
+(extra `inspect`, Python 3.11+, tested against `inspect_ai` 0.3.298). `opsgym` is
+single turn: the model answers the task prompt and the reply is scored by
+`opsgym.verify` against the reference stored in the sample (`Score.value` is the
+reward; `metadata` has parsed, feasible, optimal, gap, objective and violations).
+Roles families (`family=roles_jobshop`, `roles_roster`) use `opsgym_roles_scorer`,
+the roles reward in [-1, 1]. `opsgym_repair` is the agentic variant for the base
+families: a ReAct agent with a `check_solution` tool, which returns the checker's
+feasibility feedback but never the reward or the reference (at most `max_checks`
+calls), and a `submit` tool. Its scorer is named `opsgym_repair`, so its scores
+are reported separately. Task options: `family` (or `all`), `difficulty`,
+`split` (default `test`, since this is an evaluation harness; use `dev` while
+developing), `num_tasks`, `offset`, `reward_mode`, `time_limit`. The roles test
+split stays sealed unless `OPSGYM_ROLES_UNSEAL=1` is set for a final evaluation.
+
+```bash
+pip install -e ".[inspect]"
+inspect eval opsgym_inspect/opsgym --model <provider/model> -T family=knapsack -T split=dev -T num_tasks=20
+inspect eval opsgym_inspect/opsgym_repair --model <provider/model> -T family=cvrp -T split=dev
+inspect eval src/opsgym_inspect/tasks.py@opsgym --model mockllm/model   # from a checkout, offline
+```
+
+(`opsgym_inspect/<task>` resolves through the package's `inspect_ai` entry point
+in a regular install; from an editable install, use the file path.) CI runs the
+tasks end to end with Inspect's offline `mockllm/model`: reference answers score 1,
+an unreadable reply scores 0, the repair agent's tool output never contains the
+reward, and the roles test split refuses to generate. No real model has been
+evaluated through this interface yet.
+
+**OpenEnv server** ([`src/opsgym/integrations/openenv/`](../src/opsgym/integrations/openenv), extra
+`openenv`): an OpenEnv `MCPEnvironment` serving one task per episode over HTTP,
+WebSocket and MCP, for trainers and hubs that load OpenEnv environments. Start it
+with `python -m opsgym.integrations.openenv` (or
+`uvicorn opsgym.integrations.openenv.app:app`). `reset` takes `family`,
+`difficulty`, `seed` and `split`; without a seed it takes the next unused seed of
+the train split (or `dev`), and a seed in the sealed test split is refused. The
+MCP tools are `get_task` (the prompt and the tool protocol), `check` (feasibility,
+violations and objective, without the reference; at most 8 per episode) and
+`submit` (scored by `opsgym.verify`; ends the episode). The terminal observation
+has `done=True` and `reward` equal to the verifier's reward, and `state()` carries
+the full `Score`. Tool calls count toward the episode, and return `done` and
+`reward`, when sent as `step(CallToolAction(...))`; OpenEnv's `call_tool` is the
+plain MCP path and does not. An episode that reaches `max_tool_calls` (default 32) without a
+submission ends with reward 0. Defaults come from `OPSGYM_FAMILY`,
+`OPSGYM_DIFFICULTY`, `OPSGYM_SPLIT` and `OPSGYM_MAX_TOOL_CALLS`.
+[`integrations/openenv/`](../integrations/openenv) has the `openenv.yaml` manifest and a
+Dockerfile; [`examples/python/openenv_client.py`](../examples/python/openenv_client.py) is a
+scripted client. Its tests run a scripted episode per family over WebSocket and check
+the reward equals `opsgym.verify`'s; CI also runs `openenv validate --url` against
+the running server. Tested against openenv 1.2.0. The server has no authentication;
+bind it to localhost or a private network.
 
 **Export** ([`export.py`](../src/opsgym/export.py)): `opsgym export --split test
 --n 100 --out test.jsonl` (or `--format hf` for `datasets.save_to_disk`). Rows have

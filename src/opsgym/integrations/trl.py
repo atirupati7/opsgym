@@ -40,7 +40,7 @@ from functools import lru_cache
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence
 
 from ..api import verify
-from ..core import DEFAULT_TIME_LIMIT, Task, get_family
+from ..core import DEFAULT_TIME_LIMIT, Score, Task, get_family
 from ..envs import format_score
 from ..export import iter_rows, row_to_task
 from ..parsing import extract_answer
@@ -154,12 +154,18 @@ class OpsToolEnv:
         self._reward = 0.0
         self._submitted = False
         self._checks = 0
+        self._score: Optional[Score] = None
 
     def reset(self, **kwargs: Any) -> str:
         if "task" not in kwargs:
             raise ValueError("OpsToolEnv.reset needs the row's `task` column (see grpo_rows)")
-        self._task = _task(_as_json(kwargs["task"]))
+        return self._start(_task(_as_json(kwargs["task"])))
+
+    def _start(self, task: Task) -> str:
+        # Private so TRL does not expose it as a tool; the OpenEnv server reuses it.
+        self._task = task
         self._reward, self._submitted, self._checks = 0.0, False, 0
+        self._score: Optional[Score] = None
         return self._task.prompt + "\n\n" + TOOL_PROTOCOL.format(max_checks=self._max_checks)
 
     def check(self, answer: str) -> str:
@@ -199,7 +205,7 @@ class OpsToolEnv:
         if self._task is None or self._submitted:
             return "No open task."
         score = verify(self._task, answer, time_limit=self._time_limit)
-        self._reward, self._submitted = float(score.reward), True
+        self._reward, self._submitted, self._score = float(score.reward), True, score
         return format_score(score)
 
     def get_reward(self) -> float:

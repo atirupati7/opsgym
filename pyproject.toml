@@ -10,7 +10,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "the Skelf Labs contributors" }]
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.11,<3.14"
 keywords = [
   "reinforcement-learning", "rl-environments", "reasoning", "operations-research",
   "gymnasium", "benchmark", "llm-agents", "scheduling", "vehicle-routing", "verifiers",
@@ -20,7 +20,6 @@ classifiers = [
   "Intended Audience :: Science/Research",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
@@ -37,9 +36,15 @@ test = ["pytest>=7", "hypothesis>=6"]
 hf = ["datasets>=2.18"]
 reasoning-gym = ["reasoning-gym>=0.1.25"]
 verifiers = ["verifiers>=0.5.1; python_version >= '3.11'"]
+inspect = ["inspect_ai>=0.3.298; python_version >= '3.11'"]
+openenv = ["openenv>=1.1,<2", "uvicorn>=0.24"]
 
 [project.scripts]
 opsgym = "opsgym.cli:main"
+
+# `inspect eval opsgym_inspect/opsgym` (needs the `inspect` extra)
+[project.entry-points.inspect_ai]
+opsgym_inspect = "opsgym_inspect"
 
 [project.urls]
 Homepage = "https://github.com/skelf-labs/opsgym"
@@ -47,10 +52,10 @@ Repository = "https://github.com/skelf-labs/opsgym"
 Issues = "https://github.com/skelf-labs/opsgym/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/opsgym", "src/opsgym_verifiers"]
+packages = ["src/opsgym", "src/opsgym_verifiers", "src/opsgym_inspect"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "docs", "examples", "benchmarks", "README.md", "LICENSE", "CITATION.cff"]
+include = ["src", "tests", "docs", "examples", "benchmarks", "integrations", "README.md", "LICENSE", "CITATION.cff"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -60,7 +65,7 @@ markers = [
 
 [tool.ruff]
 line-length = 130
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 # pyflakes and the pycodestyle error classes; CI pins the ruff version.

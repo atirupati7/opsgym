@@ -9,7 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A property test that every family's checker, and the roles verifier, returns violations instead of raising on arbitrary malformed answers (#24).
+- Inspect AI: `opsgym` (single turn) and `opsgym_repair` (ReAct agent with a `check_solution` tool) tasks scored by `opsgym.verify` against the stored reference, roles families on the roles reward, extra `inspect` (#12).
+- OpenEnv server (`opsgym[openenv]`): the base families as MCP tools (`get_task`, `check`, `submit`), with an `openenv.yaml` manifest, a Dockerfile and a scripted client example (#44).
 - Gymnasium environments accept generator knobs through `gym.make(..., params=...)` and `reset(options={"params": ...})` (#30).
+
+### Removed
+
+- Python 3.10 is no longer supported (end of life). opsgym now requires Python 3.11–3.13,
+  and CI tests Linux on 3.11 and 3.13 (macOS and Windows on 3.13, as before). The
+  fixed releases of `pillow` (13.0.0) and `filelock` (4.2.1 and later) need Python 3.11,
+  so 3.10 was what held the CI constraints on vulnerable versions.
+
+### Security
+
+- `requirements/ci-constraints.txt` recompiled for Python 3.11+ (same command and
+  `--exclude-newer` date). Only the Python-3.10-only pins are gone (`pillow` 12.3.0 via
+  `matplotlib`/`cellpylib` from the `reasoning-gym` extra, `filelock` 4.1.0 via
+  `datasets`/`huggingface-hub` from the `hf` extra); every 3.11+ pin is unchanged.
 
 ### Fixed
 

@@ -126,7 +126,7 @@ The sampler and bandit settings were fixed before the benchmark run and were not
 changed after it.
 
 **Determinism.** Specs, tasks and evaluation sets are pure functions of their
-arguments, stable across Python 3.10–3.13 and platforms (the same mechanism as
+arguments, stable across Python 3.11–3.13 and platforms (the same mechanism as
 the families; see [`tasks.md`](tasks.md#seeds-determinism-and-versions)). Samplers
 and the bandit use `random.Random` with seeds derived from the stream and stream
 seed. Rewards are deterministic whenever the reference is proven optimal, which held
