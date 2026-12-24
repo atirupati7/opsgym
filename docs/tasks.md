@@ -51,6 +51,8 @@ each family's prompt.
 
 ## Reward
 
+`opsgym.verify` raises `ValueError` for an unknown `reward_mode` before parsing the answer.
+
 Let `obj` be the answer's objective and `ref` the reference objective
 ([`api.py`](../src/opsgym/api.py), `gap_of` and `reward_of`):
 

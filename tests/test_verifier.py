@@ -262,6 +262,25 @@ def test_gap_and_reward_definitions():
         opsgym.reward_of("other", True, 0.0)
 
 
+@pytest.mark.parametrize("answer", ["no idea", '{"items": [0]}'])
+def test_verify_rejects_unknown_reward_mode_before_scoring(answer):
+    task = generate("knapsack", 20000, "easy")
+    with pytest.raises(ValueError, match="unknown reward mode 'lineer'") as exc:
+        verify(task, answer, reward_mode="lineer")
+    with pytest.raises(ValueError) as expected:
+        opsgym.reward_of("lineer", False, None)
+    assert str(exc.value) == str(expected.value)
+    assert task.reference is None
+
+
+@pytest.mark.parametrize("mode", opsgym.REWARD_MODES)
+def test_verify_supported_reward_modes(mode):
+    task = generate("knapsack", 20000, "easy")
+    score = verify(task, "no idea", reward_mode=mode)
+    assert not score.parsed and score.reward == 0.0
+    assert verify(task, task.solve().solution, reward_mode=mode).reward == 1.0
+
+
 def test_feasibility_mode_needs_no_reference():
     t = generate("jobshop", 1, "hard")
     ans = get_family("jobshop").heuristic(t.instance)
