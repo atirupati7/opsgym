@@ -12,6 +12,7 @@ The contract is in docs/environment.md.
 
 from __future__ import annotations
 
+import copy
 import string
 from typing import Any, Dict, Optional, Tuple
 
@@ -85,6 +86,7 @@ class OpsGymEnv(gym.Env):
         reward_mode: str = "linear",
         time_limit: float = DEFAULT_TIME_LIMIT,
         render_mode: Optional[str] = None,
+        params: Optional[Dict[str, Any]] = None,
     ) -> None:
         get_family(family)
         if difficulty not in DIFFICULTIES:
@@ -101,6 +103,8 @@ class OpsGymEnv(gym.Env):
         self.reward_mode = reward_mode
         self.time_limit = time_limit
         self.render_mode = render_mode
+        self.params = copy.deepcopy(params or {})
+        get_family(family).resolve_params(difficulty, self.params)
         self.observation_space = spaces.Text(max_length=MAX_TEXT, min_length=0, charset=CHARSET)
         self.action_space = spaces.Text(max_length=MAX_TEXT, min_length=0, charset=CHARSET)
         self.task: Optional[Task] = None
@@ -116,7 +120,10 @@ class OpsGymEnv(gym.Env):
         else:
             lo, hi = SPLITS[self.split]
             task_seed = int(self.np_random.integers(lo, hi))
-        return generate(self.family, task_seed, self.difficulty)
+        params = copy.deepcopy(self.params)
+        if options and options.get("params") is not None:
+            params.update(copy.deepcopy(options["params"]))
+        return generate(self.family, task_seed, self.difficulty, params=params)
 
     def _task_info(self) -> Dict[str, Any]:
         assert self.task is not None
@@ -126,6 +133,7 @@ class OpsGymEnv(gym.Env):
             "difficulty": self.task.difficulty,
             "task_seed": self.task.seed,
             "instance": self.task.instance,
+            "params": copy.deepcopy(self.task.params),
         }
 
     def _initial_obs(self) -> str:

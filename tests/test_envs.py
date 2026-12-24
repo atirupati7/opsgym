@@ -114,3 +114,80 @@ def test_interactive_check_without_answer_continues():
         assert not terminated and not truncated
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("interactive", [False, True])
+def test_generator_params_persist_and_reset_overrides_are_temporary(interactive):
+    params = {"n_items": 5, "max_weight": 11}
+    env = gym.make(env_id("knapsack", "easy", interactive), params=params, split="dev")
+    try:
+        params["n_items"] = 99  # constructor owns a copy
+        _, info = env.reset(seed=0)
+        original = opsgym.generate("knapsack", info["task_seed"], "easy", params={"n_items": 5, "max_weight": 11})
+        assert info["instance"] == original.instance
+        assert info["instance"]["n_items"] == 5
+        assert info["task_id"] == original.id and "+custom-" in info["task_id"]
+        assert info["params"] == original.params
+        info["params"]["n_items"] = 99
+        assert env.unwrapped.task.params["n_items"] == 5
+        assert env.unwrapped.task.id == original.id
+
+        options = {"task_seed": 10_001, "params": {"n_items": 6, "dims": 2}}
+        _, info = env.reset(options=options)
+        assert options == {"task_seed": 10_001, "params": {"n_items": 6, "dims": 2}}
+        assert info["instance"]["n_items"] == 6
+        assert len(info["instance"]["weights"]) == 2
+        assert info["params"]["max_weight"] == 11  # merged over constructor
+        options["params"]["n_items"] = 99
+        assert env.unwrapped.task.params["n_items"] == 6
+        assert info["params"]["n_items"] == 6
+
+        for options in (None, {"params": {}}, {"params": None}):
+            _, info = env.reset(seed=0, options=options)
+            assert info["task_id"] == original.id
+            assert info["params"] == original.params
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("interactive", [False, True])
+def test_unknown_generator_params_raise(interactive):
+    eid = env_id("knapsack", "easy", interactive)
+    with pytest.raises(ValueError, match="unknown parameter 'not_a_knob'"):
+        gym.make(eid, params={"not_a_knob": 5})
+    env = gym.make(eid, params={"n_items": 5})
+    try:
+        with pytest.raises(ValueError, match="unknown parameter 'not_a_knob'"):
+            env.reset(options={"params": {"not_a_knob": 5}})
+        _, info = env.reset(seed=0)
+        assert info["params"]["n_items"] == 5
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("eid", IDS)
+@pytest.mark.parametrize("params", [None, {}])
+def test_default_params_preserve_task_and_seed(eid, params):
+    import numpy as np
+
+    env = gym.make(eid, params=params, split="dev")
+    try:
+        obs, info = env.reset(seed=0)
+        # The pre-params implementation draws exactly once from this range.
+        task_seed = int(np.random.default_rng(0).integers(10_000, 20_000))
+        task = opsgym.generate(info["family"], task_seed, info["difficulty"])
+        assert info["task_id"] == task.id and "+custom-" not in info["task_id"]
+        assert info["instance"] == task.instance
+        assert info["params"] == task.params
+        assert obs.startswith(task.prompt)
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("interactive", [False, True])
+def test_check_env_with_generator_params(interactive):
+    env = gym.make(env_id("knapsack", "easy", interactive), params={"n_items": 5}, split="dev")
+    try:
+        check_env(env.unwrapped, skip_render_check=True)
+    finally:
+        env.close()

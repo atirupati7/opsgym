@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Gymnasium environments accept generator knobs through `gym.make(..., params=...)` and `reset(options={"params": ...})` (#30).
+
 ### Fixed
 
 - `opsgym.verify` rejects an unknown `reward_mode` even when the answer does not parse (#21).

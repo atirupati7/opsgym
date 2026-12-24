@@ -56,11 +56,27 @@ Constructor arguments (all overridable through `gym.make`):
 
 | argument | default | meaning |
 |---|---|---|
+| `params` | `None` | generator knob overrides, copied and applied to every episode; unknown names raise `ValueError` at construction |
 | `split` | `"train"` | seed range tasks are drawn from: `train`, `dev` or `test` (sealed; [below](#sealed-evaluation)) |
 | `reward_mode` | `"linear"` | `linear`, `binary` or `feasibility` ([`tasks.md#reward`](tasks.md#reward)) |
 | `time_limit` | `30.0` | wall-clock limit (s) for the reference solve on a feasible answer |
 | `render_mode` | `None` | `"ansi"` returns the last observation from `render()` |
 | `max_steps` | `8` | interactive only: actions before truncation |
+
+Generator knobs can also be overridden for one episode through reset options.
+Reset overrides merge over the constructor overrides; later resets return to the
+constructor settings. This applies to both single-step and interactive IDs:
+
+```python
+env = gym.make("OpsGym/Knapsack-Easy-v0", params={"n_items": 5}, split="dev")
+obs, info = env.reset(seed=0)  # five items
+obs, info = env.reset(options={"params": {"n_items": 6, "dims": 2}})
+obs, info = env.reset()  # five items, default dimensions again
+```
+
+`info["params"]` is a copy of the episode's resolved knobs, including defaults.
+Overrides use `+custom-<hash>` task IDs, as in the Python API. Without overrides
+(or with an empty mapping), generated tasks and their IDs are unchanged.
 
 ## Spaces
 
@@ -187,6 +203,7 @@ evaluation sets against training code ([`streams.md`](streams.md)).
 |---|---|---|
 | `task_id` | always | e.g. `opsgym/cvrp-v0/medium/20517` |
 | `family`, `difficulty`, `task_seed` | `reset` | the task coordinates |
+| `params` | `reset` | resolved generator knobs, including defaults (a copy) |
 | `instance` | `reset` | the structured instance (JSON-serialisable) |
 | `score` | single-step `step`, interactive `submit` | `Score.to_dict()`: parsed, feasible, objective, reference_objective, reference_proven_optimal, gap, reward, optimal, violations, metrics |
 | `step`, `tool` | interactive `step` | the step count and the parsed tool name (or `None`) |
