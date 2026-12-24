@@ -193,7 +193,11 @@ evaluation sets against training code ([`streams.md`](streams.md)).
 ## Other interfaces
 
 **Python API** ([`api.py`](../src/opsgym/api.py)): `generate(family, seed,
-difficulty) -> Task`, `verify(task, answer) -> Score`.
+difficulty) -> Task`, `verify(task, answer) -> Score`. Verification raises
+`ValueError` when a task carries a different version from the installed family;
+`roles.verify` applies the same rule to the roles version. Loading with
+`Task.from_dict`, `row_to_task` or `RoleTask.from_dict` remains permissive so
+exported tasks can still be inspected.
 
 **reasoning-gym** ([`integrations/reasoning_gym.py`](../src/opsgym/integrations/reasoning_gym.py)):
 `OpsGymDataset(OpsGymConfig(...))` follows reasoning-gym's `ProceduralDataset`
