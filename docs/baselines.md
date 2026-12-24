@@ -318,3 +318,15 @@ python benchmarks/benchmark.py --seeds 30 --jobs 6            # about 40 s here 
 python benchmarks/benchmark.py --seeds 2 --check-committed    # what CI runs
 python benchmarks/benchmark.py --split dev --seeds 30 --jobs 6  # development runs (dev seeds)
 ```
+
+### Resuming LLM runs
+
+The harness records model, template hash and decoding settings in `<label>.meta.json`
+before making requests, including when called through `run()`. Reusing a label
+requires the same provenance and row template; use a new `--label` for a different
+model, template, token limit or request seed. Families, difficulties and seed ranges
+can be extended without changing the run identity. CSV `model` values remain display
+labels. Legacy library runs without metadata cannot establish the actual model or
+decoding settings and fail closed when they contain completed rows; preserve those
+files and choose a new label. Existing CLI metadata is checked in its original format.
+`--note` cannot override the model, template or decoding provenance.

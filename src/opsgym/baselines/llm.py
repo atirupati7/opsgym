@@ -621,6 +621,33 @@ def _cell_key(family: str, difficulty: str, seed: Any, condition: Any = None) ->
     return (family, difficulty, int(seed), str(condition or "normal"))
 
 
+def _provenance(model: str, template: str, max_tokens: int, request_seed: Optional[int]) -> Dict[str, str]:
+    return {
+        "model": model,
+        "template": f"{template} (sha256 {template_sha256(template)}, text in src/opsgym/baselines/llm.py)",
+        "decoding": f"temperature 0, top_p 1, max_tokens {max_tokens}, "
+                    f"seed {request_seed if request_seed is not None else 'not sent'}",
+    }
+
+
+def _check_resume(csv_path: Path, rows: Sequence[Dict[str, str]], meta_path: Path,
+                  expected: Dict[str, str], template: str) -> None:
+    # CSV 'model' is a display label, not the model sent to the endpoint.
+    for row in rows:
+        if row.get("template") != template:
+            raise ValueError(f"{csv_path} has rows for template {row.get('template')}; use a new --label")
+    if not meta_path.exists():
+        if rows:
+            raise ValueError(f"{csv_path} has no recorded model/decoding provenance; use a new --label")
+        return
+    meta = json.loads(meta_path.read_text())
+    if not isinstance(meta, dict):
+        raise ValueError(f"{meta_path} has invalid provenance; use a new --label")
+    for key, value in expected.items():
+        if meta.get(key) != value:
+            raise ValueError(f"{meta_path} has {key} {meta.get(key)!r}, expected {value!r}; use a new --label")
+
+
 def run(
     base_url: str,
     model: str,
@@ -656,6 +683,9 @@ def run(
     fields = ROLES_FIELDS if is_roles else FIELDS
     csv_path, jsonl_path = out_dir / f"{label}.csv", out_dir / f"{label}.jsonl"
     old_rows = [r for r in _read_csv(csv_path) if r["outcome"] != "error"]
+    meta_path = out_dir / f"{label}.meta.json"
+    provenance = _provenance(model, template, max_tokens, request_seed)
+    _check_resume(csv_path, old_rows, meta_path, provenance, template)
     done = {_cell_key(r["family"], r["difficulty"], r["seed"], r.get("condition")) for r in old_rows}
     old_raw = []
     if jsonl_path.exists():
@@ -663,6 +693,9 @@ def run(
             rec = json.loads(line)
             if _cell_key(rec["family"], rec["difficulty"], rec["seed"], rec.get("condition")) in done:
                 old_raw.append(line)
+    # Persist identity before requests, including interrupted library invocations.
+    if not meta_path.exists():
+        meta_path.write_text(json.dumps(provenance, indent=2) + "\n")
     # Rewrite both files without the failed rows, then append.
     with csv_path.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
@@ -815,10 +848,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         import ortools
 
         meta = {
-            "model": a.model,
-            "template": f"{a.template} (sha256 {template_sha256(a.template)}, text in src/opsgym/baselines/llm.py)",
-            "decoding": f"temperature 0, top_p 1, max_tokens {a.max_tokens}, "
-                        f"seed {a.request_seed if a.request_seed >= 0 else 'not sent'}",
+            **_provenance(a.model, a.template, a.max_tokens,
+                          None if a.request_seed < 0 else a.request_seed),
             "tasks": f"families {','.join(families)}; difficulties {','.join(difficulties)}; "
                      f"{a.split}-split seeds {seeds[0]}..{seeds[-1]}"
                      + (f"; conditions {','.join(conditions)}" if conditions != ["normal"] else ""),
@@ -830,6 +861,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         }
         for note in a.note:
             k, _, v = note.partition("=")
+            if k.strip() in {"model", "template", "decoding"}:
+                p.error(f"--note cannot override provenance field {k.strip()!r}")
             meta[k.strip()] = v.strip()
         out_dir.mkdir(parents=True, exist_ok=True)
         t0 = time.time()

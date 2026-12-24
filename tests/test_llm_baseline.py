@@ -368,3 +368,97 @@ def test_run_roles_shuffled_condition_pairs_and_summarises(tmp_path):
     assert ctl.endswith("| 0 | 0 |")  # the stub ignores the notes: nothing changes
     cmp = next(x for x in md.splitlines() if x.startswith("| roles_roster | easy | 3 |") and "(random)" in x)
     assert cmp.rstrip().endswith("| 0 |")  # no instance-hash mismatches
+
+
+@pytest.mark.parametrize("change,match", [
+    ({"template": "reason-v0"}, "template"),
+    ({"model": "other-model"}, "model"),
+    ({"max_tokens": 33}, "decoding"),
+    ({"request_seed": None}, "decoding"),
+])
+def test_resume_rejects_changed_provenance_without_writes(stub_url, tmp_path, change, match):
+    kw = dict(base_url=stub_url, model="actual-model", label="display-label", families=["knapsack"],
+              difficulties=["easy"], seeds=[10_000], out_dir=tmp_path, log=lambda *_: None)
+    llm.run(**kw)
+    paths = list(tmp_path.iterdir())
+    before = {p: p.read_bytes() for p in paths}
+    count = len(_Stub.requests)
+    with pytest.raises(ValueError, match=match):
+        llm.run(**(kw | change))
+    assert {p: p.read_bytes() for p in paths} == before
+    assert len(_Stub.requests) == count
+    # Display labels need not equal API model names, and extensions remain valid.
+    assert len(llm.run(**kw)) == 1 and len(_Stub.requests) == count
+    assert len(llm.run(**(kw | {"seeds": [10_000, 10_001]}))) == 2
+
+
+def test_resume_rejects_legacy_rows_without_identity(stub_url, tmp_path):
+    kw = dict(base_url=stub_url, model="m", label="stub", families=["knapsack"],
+              difficulties=["easy"], seeds=[10_000], out_dir=tmp_path, log=lambda *_: None)
+    llm.run(**kw)
+    (tmp_path / "stub.meta.json").unlink()
+    before = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    with pytest.raises(ValueError, match="no recorded model/decoding provenance"):
+        llm.run(**kw)
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+    assert len(_Stub.requests) == 1
+
+
+def test_resume_checks_template_hash_before_rewriting(stub_url, tmp_path, monkeypatch):
+    kw = dict(base_url=stub_url, model="m", label="stub", families=["knapsack"],
+              difficulties=["easy"], seeds=[10_000], out_dir=tmp_path, log=lambda *_: None)
+    llm.run(**kw)
+    before = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    monkeypatch.setattr(llm, "template_sha256", lambda _: "changed")
+    with pytest.raises(ValueError, match="template"):
+        llm.run(**kw)
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+    assert len(_Stub.requests) == 1
+
+
+def test_cli_resume_rejects_changes_before_metadata_or_summary_writes(stub_url, tmp_path):
+    args = ["--base-url", stub_url, "--model", "m", "--label", "stub", "--families", "knapsack",
+            "--difficulties", "easy", "--split", "dev", "--seeds", "1", "--out-dir", str(tmp_path)]
+    assert llm.main(args) == 0
+    before = {p: p.read_bytes() for p in tmp_path.iterdir()}
+    with pytest.raises(ValueError, match="decoding"):
+        llm.main(args + ["--max-tokens", "33"])
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == before
+    assert len(_Stub.requests) == 1
+    assert llm.main(args) == 0 and len(_Stub.requests) == 1
+
+
+def test_failed_request_is_retried_under_same_provenance(stub_url, tmp_path, monkeypatch):
+    kw = dict(base_url=stub_url, model="m", label="stub", families=["knapsack"],
+              difficulties=["easy"], seeds=[10_000], out_dir=tmp_path, log=lambda *_: None)
+    with monkeypatch.context() as patch:
+        patch.setattr(llm, "chat_completion", lambda *a, **k: {
+            "text": "", "finish_reason": "", "prompt_tokens": None, "completion_tokens": None,
+            "error": "synthetic transport failure"})
+        assert llm.run(**kw)[0]["outcome"] == "error"
+    assert (tmp_path / "stub.meta.json").exists()
+    assert len(llm.run(**kw)) == 1 and len(_Stub.requests) == 1
+    assert len((tmp_path / "stub.jsonl").read_text().splitlines()) == 1
+
+
+def test_interrupted_library_run_records_identity_before_request(stub_url, tmp_path, monkeypatch):
+    def interrupt(*args, **kwargs):
+        assert json.loads((tmp_path / "stub.meta.json").read_text())["model"] == "m"
+        raise KeyboardInterrupt
+
+    kw = dict(base_url=stub_url, model="m", label="stub", families=["knapsack"],
+              difficulties=["easy"], seeds=[10_000], out_dir=tmp_path, log=lambda *_: None)
+    with monkeypatch.context() as patch:
+        patch.setattr(llm, "chat_completion", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            llm.run(**kw)
+    assert len(llm.run(**kw)) == 1 and len(_Stub.requests) == 1
+
+
+@pytest.mark.parametrize("field", ["model", "template", "decoding"])
+def test_cli_notes_cannot_replace_provenance(stub_url, tmp_path, field):
+    with pytest.raises(SystemExit):
+        llm.main(["--base-url", stub_url, "--model", "m", "--families", "knapsack",
+                  "--split", "dev", "--seeds", "1", "--out-dir", str(tmp_path),
+                  "--note", f"{field}=other"])
+    assert not list(tmp_path.iterdir()) and not _Stub.requests
