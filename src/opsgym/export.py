@@ -15,6 +15,7 @@ compares against it, only against ``reference_objective``; use
 from __future__ import annotations
 
 import json
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Union
@@ -25,21 +26,8 @@ from .families import FAMILIES
 from .splits import split_of, split_seeds
 
 COLUMNS = (
-    "id",
-    "family",
-    "version",
-    "difficulty",
-    "seed",
-    "split",
-    "sense",
-    "objective_name",
-    "prompt",
-    "instance",
-    "params",
-    "answer",
-    "reference_objective",
-    "reference_proven_optimal",
-    "reference_solver",
+    "id", "family", "version", "difficulty", "seed", "split", "sense", "objective_name", "prompt",
+    "instance", "params", "answer", "reference_objective", "reference_proven_optimal", "reference_solver",
 )
 
 
@@ -109,18 +97,19 @@ def write_jsonl(rows: Iterable[Dict[str, Any]], path: Union[str, Path]) -> int:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     count = 0
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, prefix=".opsgym-export-", delete=False) as f:
-            temporary = Path(f.name)
+    # A private directory lets normal file creation apply umask without changing it.
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".opsgym-export-") as directory:
+        temporary = Path(directory) / "output.jsonl"
+        with temporary.open("x", encoding="utf-8") as f:
             for row in rows:
                 f.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
                 count += 1
+        try:
+            shutil.copymode(path, temporary)
+        except FileNotFoundError:
+            pass  # A new export keeps the mode assigned at creation.
         temporary.replace(path)
         return count
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
 
 
 def read_jsonl(path: Union[str, Path]) -> List[Dict[str, Any]]:

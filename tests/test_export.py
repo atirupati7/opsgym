@@ -1,6 +1,10 @@
 """Export: rows round-trip, carry their reference, and splits are disjoint."""
 
 import json
+import os
+import stat
+import subprocess
+import sys
 
 import pytest
 
@@ -62,3 +66,36 @@ def test_failed_write_preserves_target_and_removes_temporary_file(tmp_path, exis
         assert list(tmp_path.iterdir()) == [path]
     else:
         assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission modes")
+@pytest.mark.parametrize("mask", [0o022, 0o027, 0o077])
+def test_new_export_respects_umask(tmp_path, mask):
+    path = tmp_path / "output.jsonl"
+    # Set umask only in a child: the test runner and other threads are unaffected.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import os, sys; from opsgym.export import write_jsonl; "
+            "os.umask(int(sys.argv[2])); write_jsonl([{'id': 1}], sys.argv[1])",
+            str(path),
+            str(mask),
+        ],
+        check=True,
+    )
+    assert stat.S_IMODE(path.stat().st_mode) == 0o666 & ~mask
+    assert read_jsonl(path) == [{"id": 1}]
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission modes")
+@pytest.mark.parametrize("mode", [0o640, 0o644, 0o664])
+def test_overwritten_export_preserves_mode(tmp_path, mode):
+    path = tmp_path / "output.jsonl"
+    path.write_text("original\n")
+    path.chmod(mode)
+    assert write_jsonl([{"id": 1}], path) == 1
+    assert stat.S_IMODE(path.stat().st_mode) == mode
+    assert read_jsonl(path) == [{"id": 1}]
+    assert list(tmp_path.iterdir()) == [path]
