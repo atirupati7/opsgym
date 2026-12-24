@@ -134,6 +134,8 @@ fixed in the first commit, before any baseline was run:
 | `dev` | 10,000–19,999 | development: writing or tuning heuristics, prompt templates and parsers (`benchmarks/benchmark.py --split dev`, `gym.make(..., split="dev")`) |
 | `train` | 20,000–2³¹−1 | training: the default of every Gymnasium ID, the reasoning-gym dataset (`seed=20_000`) and stream training generators |
 
+`opsgym.generate` and the Gymnasium `task_seed` option reject seeds past the end of the train split rather than generating a task that cannot be exported.
+
 Only final-evaluation code reads the test split: `benchmarks/benchmark.py` (the
 default `--split test`), the language-model harness, `opsgym export --split test`,
 the verifiers taskset (an evaluation set, `split="test"` by default) and the

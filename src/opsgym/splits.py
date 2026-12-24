@@ -26,7 +26,7 @@ and ``train`` seeds only. Two tools enforce this:
   or not. ``tests/test_splits_seal.py`` uses it as a tripwire on every adapter
   default and on the development path of the benchmark.
 
-Outside :func:`sealed`, ``opsgym.generate`` accepts any seed, so evaluation
+Outside :func:`sealed`, ``opsgym.generate`` accepts any seed in the table, so evaluation
 harnesses and examples keep working unchanged. The roles line has its own,
 stricter seal (``opsgym.roles.seal``); the streams have ``opsgym.streams.sealed``.
 """

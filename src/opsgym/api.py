@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional
 
 from .core import DEFAULT_TIME_LIMIT, Score, Task, get_family, make_rng
 from .parsing import extract_answer
+from .splits import SPLITS
 from .splits import guard as _seal_guard
 
 REWARD_MODES = ("linear", "binary", "feasibility")
@@ -31,6 +32,8 @@ def generate(
     """
     if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
         raise ValueError(f"seed must be a non-negative int, got {seed!r}")
+    if seed >= SPLITS["train"][1]:
+        raise ValueError(f"seed {seed} is outside every split; the largest valid seed is {SPLITS['train'][1] - 1}")
     fam = get_family(family)
     _seal_guard(fam.name, difficulty, seed)
     resolved = fam.resolve_params(difficulty, params)
