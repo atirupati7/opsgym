@@ -1,14 +1,16 @@
-# Build and publish opsgym to PyPI.
+# Build opsgym, create the GitHub Release, and (by hand only) publish to PyPI.
 #
 # - Push a `v*` tag (e.g. `v0.1.0`): build sdist + wheel, check them, smoke-test
-#   the wheel in a clean venv, then publish to PyPI via Trusted Publishing (OIDC).
-#   No API token is stored anywhere; PyPI must be configured once to trust this
-#   workflow (see RELEASING.md).
-# - Run manually (workflow_dispatch): the same build and checks, no publish.
-#
-# On a tag push the `release` job creates the GitHub Release first, with the
-# matching "## [X.Y.Z]" section of CHANGELOG.md as its notes. If CHANGELOG.md
-# has no section for the tag, that job fails and nothing is published to PyPI.
+#   the wheel in a clean venv, and create the GitHub Release with the matching
+#   "## [X.Y.Z]" section of CHANGELOG.md as its notes. If CHANGELOG.md has no
+#   section for the tag, the release job fails. A tag push does NOT publish to
+#   PyPI.
+# - Run manually (workflow_dispatch) on `main`: the same build and checks, no
+#   publish (a dry run).
+# - Run manually (workflow_dispatch) with a `v*` tag selected as the ref: the
+#   same build and checks, then publish that tag to PyPI via Trusted Publishing
+#   (OIDC). No API token is stored anywhere; PyPI must be configured once to
+#   trust this workflow (see RELEASING.md).
 name: Release
 
 on:
@@ -109,10 +111,13 @@ jobs:
             gh release create "$TAG" --title "$TAG" --notes-file notes.md --generate-notes --verify-tag $prerelease
           fi
 
+  # Publishing to PyPI is a manual step: run this workflow by hand once the owner approves.
+  # Choose the release tag (e.g. v0.1.0) as the ref in "Run workflow"; a tag push
+  # alone only builds and creates the GitHub Release.
   publish:
     name: publish to PyPI
-    needs: [build, release]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [build]
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment:
       name: pypi

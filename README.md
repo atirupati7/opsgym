@@ -10,6 +10,7 @@ test seeds: random 0.20, greedy 0.23, optimum 1.00). Receipt:
 [`baselines_v0.md`](benchmarks/results/baselines_v0.md).
 
 [![CI](https://github.com/skelf-labs/opsgym/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/skelf-labs/opsgym/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/skelf-labs/opsgym?style=flat-square)](https://github.com/skelf-labs/opsgym/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg?style=flat-square)](LICENSE)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?style=flat-square)](pyproject.toml)
 [![Gymnasium](https://img.shields.io/badge/gymnasium-OpsGym%2F*--v0-9cf.svg?style=flat-square)](docs/environment.md)
